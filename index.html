@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Brainrot Parkour – Mini</title>
+  <meta name="theme-color" content="#0f1020" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root { --accent:#7cf; --bg:#0b0d1a; --fg:#fff; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--fg); font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    #hud { position:fixed; top:8px; left:8px; right:8px; display:flex; gap:8px; align-items:center; z-index:5; }
+    .card { background:#141628cc; backdrop-filter: blur(4px); padding:8px 12px; border-radius:12px; }
+    #gamewrap { position:fixed; inset:0; display:grid; place-items:center; }
+    canvas { width: 96vw; height: 90vh; max-width: 1200px; max-height: 800px; border-radius:12px; background:#0c0f1e; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+    #overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.65); z-index:10; }
+    #overlay .box { background:#0c0e1d; padding:16px; border-radius:12px; width:min(92vw,560px); }
+    #overlay button, #hud button { background:#1a1f39; color:#fff; border:1px solid #2b325b; padding:8px 12px; border-radius:10px; cursor:pointer; }
+    #video-modal { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:20; }
+    #video-box { width:min(92vw, 860px); aspect-ratio: 16/9; background:#000; border-radius:12px; overflow:hidden; position:relative; }
+    #skip { position:absolute; right:8px; top:8px; z-index:2; background:#fff; color:#000; border:0; padding:6px 10px; border-radius:8px; cursor:pointer; }
+    #touch { position:fixed; left:0; right:0; bottom:0; height:28vh; display:flex; justify-content:space-between; padding:8px; z-index:6; gap:8px; }
+    #touch button { flex:1; min-height:56px; font-size:18px; opacity:.9; }
+    #touch .wide { flex:2; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="card">🏁 Checkpoint: <span id="cp">0</span>/3</div>
+    <div class="card">🪙 Coins: <span id="coins">0</span></div>
+    <div class="card">🎮 Mode: <span id="mode">Solo</span></div>
+    <button id="toggle2p" class="card">2P Aan/Uit</button>
+  
+  <div class="card" style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+    <label style="display:flex; gap:6px; align-items:center;">Nick:
+      <input id="nick" placeholder="Player" style="background:#0e1230; color:#fff; border:1px solid #2b325b; border-radius:8px; padding:4px 8px; width:120px;" />
+    </label>
+    <div>⏱ <span id="timer">0.00</span>s</div>
+    <div>🏆 Best: <span id="best">—</span></div>
+  </div>
+</div>
+<div id="skinbar" style="position:fixed; top:56px; left:8px; right:8px; display:flex; gap:8px; z-index:5;">
+  <div class="card" style="display:flex; gap:8px; align-items:center; overflow:auto;">
+    <span>Skin:</span>
+    <img class="skin" data-id="tralalero" src="./skins/tralalero.png" style="height:48px; width:48px; border-radius:8px; cursor:pointer;" />
+    <img class="skin" data-id="ballerina" src="./skins/ballerina.png" style="height:48px; width:48px; border-radius:8px; cursor:pointer;" />
+    <img class="skin" data-id="bombardiro" src="./skins/bombardiro.png" style="height:48px; width:48px; border-radius:8px; cursor:pointer;" />
+    <img class="skin" data-id="brrbrr" src="./skins/brrbrr.png" style="height:48px; width:48px; border-radius:8px; cursor:pointer;" />
+  </div>
+</div>
+<div id="lb" style="position:fixed; right:8px; bottom:8px; z-index:6; width:min(340px, 92vw);" class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <strong>Leaderboard</strong>
+    <button id="postScore">Post</button>
+  </div>
+  <ol id="lbList" style="margin-left:18px;"></ol>
+
+  <div id="gamewrap">
+    <canvas id="game" width="1200" height="720"></canvas>
+  </div>
+
+  <div id="overlay">
+    <div class="box">
+      <h1>Brainrot Parkour – Mini</h1>
+      <p>Obby/parkour:
+      <div style="margin:8px 0; display:flex; gap:10px; align-items:center;">
+        <label>GameMode:
+          <select id="modeSelect">
+            <option value="parkour">Parkour</option>
+            <option value="city">City Run (Beuningen)</option>
+          </select>
+        </label>
+      </div> springen, dubbele sprong, bewegende platforms, roterende hazards. Checkpoints 1/2/Finish → speel YouTube-video’s af (Skip-knop). 2‑Speler lokaal mogelijk.</p>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button id="start">Start</button>
+      </div>
+    </div>
+  
+  <div id="collection-modal" style="position:fixed; inset:0; background:rgba(0,0,0,.8); display:none; align-items:center; justify-content:center; z-index:25;">
+    <div class="box" style="background:#0c0e1d; padding:16px; border-radius:12px; width:min(92vw,600px); color:#fff;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h2 style="margin:0">🎁 Capsule Reward</h2>
+        <button id="colClose" style="background:#fff; color:#000; border:0; padding:6px 10px; border-radius:8px;">Sluit</button>
+      </div>
+      <div id="colResult" style="display:flex; gap:12px; align-items:center; margin-bottom:8px;"></div>
+      <div id="collectionGrid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px;"></div>
+    </div>
+  </div>
+
+  <div id="video-modal">
+    <div id="video-box">
+      <button id="skip">Skip</button>
+      <iframe id="yt" width="100%" height="100%" frameborder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <div id="touch">
+    <button id="left">←</button>
+    <button id="jump" class="wide">⤴ Jump</button>
+    <button id="right">→</button>
+  </div>
+
+  <script>
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
+  </script>
+  <script src="./parkour.js"></script>
+</body>
+</html>

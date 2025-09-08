@@ -1,0 +1,9 @@
+{
+  "name": "Brainrot Parkour \u2013 Mini",
+  "short_name": "ParkourMini",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1020",
+  "theme_color": "#0f1020",
+  "icons": []
+}
